@@ -6,13 +6,13 @@
 ## 1. 数据流（确认无外泄）
 
 - [ ] 插件 host 端只监听本机回环（DSH webServer 默认 `127.0.0.1`），不对外网开放端口
-- [ ] 浏览器面板只 `fetch` 同源 `/api/skill-manager/*`，无任何外部 API 调用
+- [ ] 浏览器面板只 `fetch` 同源 `/api/skill-manager-ytxue/*`，无任何外部 API 调用
 - [ ] 无遥测、无统计、无第三方追踪脚本
 
 ## 2. 本机文件与日志（确认写入内容合理）
 
-- [ ] `skill-manager.log` 记录操作事件（skill 名/路径/时间），仅本机使用
-- [ ] `skill-manager.checked.json` 记录检查状态（skill 名 + sha1 指纹），仅本机使用
+- [ ] `skill-manager-ytxue.log` 记录操作事件（skill 名/路径/时间），仅本机使用
+- [ ] `skill-manager-ytxue.checked.json` 记录检查状态（skill 名 + sha1 指纹），仅本机使用
 - [ ] 以上文件只写入 `<dshHome>`（`~/.dsh`）下，路径严格限定 `skills/` 与 `skill-pool/`
 - [ ] 无任何用户文档 / 会话内容 / 凭据被读取或写入
 
