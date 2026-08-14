@@ -37,6 +37,10 @@ DSH 的 skill 条目有两种形态，面板在名字旁用标签区分：
 
 ## 安装（两种方式：git clone 获取 + dsh 挂载）
 
+> ⚠️ **同名包警告**：npm 上存在第三方同名包 `dsh-skill-manager`（maintainer: `gohana`，版本 0.1.x，发布于 2026-08-13），**与本项目无关**。请勿通过 `npm install dsh-skill-manager` 或 `dsh plugin add dsh-skill-manager`（不带仓库地址）安装，否则会装到该第三方包。**安装一律以本仓库为准**：
+> - 推荐：`git clone https://github.com/YTxue/dsh-skill-manager.git` 后按方式 B 挂载；
+> - 或：`dsh plugin --profile web add git+https://github.com/YTxue/dsh-skill-manager`（带仓库地址，不经过 npm 同名包）。
+
 源码托管于 GitHub：`git clone https://github.com/YTxue/dsh-skill-manager.git`。
 
 ### 方式 A：git clone + dsh plugin 命令（推荐）
