@@ -83,15 +83,14 @@ skill-manager:
 
 > 兼容说明：旧版 `cordis.patch.yml` 挂载条目 `config.projectRoots` 写法仍有效（自动合并兜底），新配置请优先使用 settings.yaml。
 
-```yaml
-- insert:
-    - id: skill-manager
-      name: 'dsh-skill-manager'
-      config:
-        projectRoots:
-          - 'D:\path\to\project1'
-          - 'D:\path\to\project2'
-```
+## 平台支持与注意事项
+
+- **作者实测环境**：Windows（PowerShell 5.1 + Node 20+），仅在本机完整验证。macOS / Linux（含虚拟机）请按上文安装指南操作；如有问题欢迎提 Issue 反馈。
+- **Linux / 虚拟机特别提醒**：
+  1. **安装位置**：放入 `<dshHome>/profiles/web/node_modules/dsh-skill-manager/` 并挂载 patch（见上文方式 B）。本插件 host 端为零第三方依赖，也可放入 `~/.dsh/plugins/` 等位置。
+  2. **bundles 清单残留（删除插件后启动失败）**：若曾用 `dsh plugin add` 安装后删除插件目录，启动会报 `cannot resolve profile bundle "dsh-skill-manager"`——请从 `~/.dsh/profiles/web/package.json` 的 `dsh.profile.bundles` 与 `dependencies` 中移除 `dsh-skill-manager` 条目（可运行 `dsh plugin --profile web remove dsh-skill-manager` 或手动编辑）。
+  3. **端口占用**：启动报 `EADDRINUSE: 127.0.0.1:3080` 说明已有 DSH 实例在运行，先停止旧进程（`ss -ltnp | grep 3080` 找到 PID 后 `kill`，或 `pkill -f "dsh web"`）再启动。
+  4. **网络（与插件无关）**：日志中其他插件的 `git`/`gnutls_handshake failed`（如 qwen-mm-plugins）属于 GitHub 网络链路问题（GFW/代理），重试或为 git 配置代理后重试即可。
 
 ### 健壮性说明（面向其他用户/环境）
 
