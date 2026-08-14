@@ -1,5 +1,5 @@
 {
-  "name": "dsh-skill-manager",
+  "name": "dsh-skill-manager-ytxue",
   "version": "0.6.0",
   "description": "DSH web plugin: skill pool manager in the Settings sidebar. Audits skills against the DSH skill spec (kebab-case names, required description, boolean fields) with state-driven one-click check and auto-fix; folder-picker single/batch import with rename-conflict prompts; enable/disable between skill-pool and skills.",
   "type": "module",
@@ -14,12 +14,12 @@
     "dsh",
     "dsh-plugin",
     "skill",
-    "skill-manager",
+    "skill-manager-ytxue",
     "cordis"
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/YTxue/dsh-skill-manager.git"
+    "url": "git+https://github.com/YTxue/dsh-skill-manager-ytxue.git"
   },
   "dsh": {
     "bundle": {
