@@ -4,9 +4,10 @@ import { mkdir, writeFile, readFile, rm, readdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// 测试临时根：默认在包目录旁（跨平台、无硬编码路径）；可用环境变量 SM_TEST_HOME 覆盖
-const HERE = dirname(fileURLToPath(import.meta.url));
-const HOME = process.env.SM_TEST_HOME || join(HERE, "..", "..", "_sm-plugin-test-data");
+// 测试临时根：默认在系统临时目录（跨平台、无 .git 祖先干扰 findProjectRoot 断言）；
+// 可用环境变量 SM_TEST_HOME 覆盖
+import { tmpdir } from "node:os";
+const HOME = process.env.SM_TEST_HOME || join(tmpdir(), "dsh-skill-manager-test");
 await rm(HOME, { recursive: true, force: true });
 await mkdir(join(HOME, "skills"), { recursive: true });
 await mkdir(join(HOME, "skill-pool"), { recursive: true });
