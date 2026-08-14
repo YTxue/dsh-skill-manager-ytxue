@@ -1,4 +1,4 @@
-// dsh-skill-manager core 单元测试（临时根，跑完即删）
+// dsh-skill-manager-ytxue core 单元测试（临时根，跑完即删）
 import { auditSkills, enableSkill, disableSkill, findProjectRoot, importSkill, importPath, listDir, state } from "../lib/core.js";
 import { mkdir, writeFile, readFile, rm, readdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 // 测试临时根：默认在系统临时目录（跨平台、无 .git 祖先干扰 findProjectRoot 断言）；
 // 可用环境变量 SM_TEST_HOME 覆盖
 import { tmpdir } from "node:os";
-const HOME = process.env.SM_TEST_HOME || join(tmpdir(), "dsh-skill-manager-test");
+const HOME = process.env.SM_TEST_HOME || join(tmpdir(), "dsh-skill-manager-ytxue-test");
 await rm(HOME, { recursive: true, force: true });
 await mkdir(join(HOME, "skills"), { recursive: true });
 await mkdir(join(HOME, "skill-pool"), { recursive: true });
@@ -37,7 +37,7 @@ check("audit skipped 0 on first run", r1.skipped.length === 0);
 check("audit fixed all kinds", ["bool-camel", "bool-type", "desc-fix", "dir-kebab", "name-fix"].every((c) => codes.includes(c)), JSON.stringify(codes));
 check("audit renamed dir", (await readdir(join(HOME, "skills"))).includes("my-bad-skill"));
 check("BOM skill parsed (no issues)", r1.checked.find((c) => c.name === "bom-skill").issues.length === 0, JSON.stringify(r1.checked.find((c) => c.name === "bom-skill")));
-check("check state file written", (await readFile(join(HOME, "skill-manager.checked.json"), "utf8")).includes("my-bad-skill"));
+check("check state file written", (await readFile(join(HOME, "skill-manager-ytxue.checked.json"), "utf8")).includes("my-bad-skill"));
 
 // 3. 修复后内容断言
 const mb = await readFile(join(HOME, "skills", "my-bad-skill", "SKILL.md"), "utf8");
