@@ -71,15 +71,24 @@ dsh plugin --profile web add dsh-skill-manager
 
 > 发布前请把 `package.json` 的 `repository.url` 替换为你的 GitHub 仓库地址；源码上传 GitHub 后即可被任何人下载/安装。
 
-### 安装方式 B：离线安装（install.ps1 一键脚本 或 手动）
+### 安装方式 B：离线安装（跨平台 Node 脚本 或 Windows install.ps1 或 手动）
+
+**跨平台（Windows / macOS / Linux，纯 Node 20+，推荐）**——`install.mjs`：
+
+```bash
+node install.mjs                                   # 插件包目录内
+node install.mjs --dsh-home ~/.dsh --profile web   # 自定义 DSH_HOME / profile
+npm run install:node                               # 或经 npm script
+```
+
+**Windows 一键（install.ps1，等价实现）**：
 
 ```powershell
-# 一键（插件包目录内）
 powershell -ExecutionPolicy Bypass -File install.ps1
 powershell -ExecutionPolicy Bypass -File install.ps1 -DshHome <自定义 DSH_HOME> -ProfileName web
 ```
 
-脚本自动：拷贝插件到 `<profile>/node_modules/dsh-skill-manager`（排除 `.git`）→ 在 `<profile>/cordis.patch.yml` 追加挂载条目（保留原有内容、重复安装自动去重）→ 打印重启与验证指引。要求：本机已至少启动过一次 DSH（`~/.dsh/profiles/web` 存在）。
+两者行为一致：拷贝插件到 `<profile>/node_modules/dsh-skill-manager`（排除 `.git`/`publish`）→ 在 `<profile>/cordis.patch.yml` 追加挂载条目（保留原有内容、重复安装自动去重）→ 打印重启与验证指引。要求：本机已至少启动过一次 DSH（`~/.dsh/profiles/web` 存在）。
 
 手动安装等价步骤：
 
