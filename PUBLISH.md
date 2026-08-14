@@ -14,13 +14,13 @@
 1. 登录 GitHub → New repository
 2. Repository name: `dsh-skill-manager`（与包名一致）
 3. Public 公开；**不要**勾选 README/.gitignore/LICENSE（本地已就绪，避免冲突）
-4. 创建后复制仓库地址：`https://github.com/<your-name>/dsh-skill-manager.git`
+4. 创建后复制仓库地址：`https://github.com/YTxue/dsh-skill-manager.git`
 
 ## 2. 推送本地发布仓库（publish/，已是干净 git 仓库）
 
 ```bash
 cd publish
-git remote add origin https://github.com/<your-name>/dsh-skill-manager.git
+git remote add origin https://github.com/YTxue/dsh-skill-manager.git
 git branch -M main        # 默认 master，改成 GitHub 习惯的 main
 git push -u origin main
 ```
