@@ -1,0 +1,164 @@
+# dsh-skill-manager
+
+DSH Web 插件：在**设置**侧边栏中提供「Skill 管理」面板（列表 / 启用 / 停用 / 规范检查与自动修复）。
+
+## 功能
+
+- **设置侧边栏条目**：设置 → 侧边栏导航「Skill 管理」（注册 `settings.section` slot，`order: 900`）。
+- **工具栏**：「刷新」（外部手动放入/改动 skill 后重新拉取列表）与「一键检查」（对红点条目检查并修复）。
+- **导入 Skill（支持文件夹选择、批量、重名询问）**：
+  - **选择文件夹**：输入框右侧 📂 图标打开内置目录浏览对话框——从**"此电脑"（全部盘符）**起步，可进入任意磁盘、任意层级；对话框标题栏右侧为 **[选择此文件夹] [✕]**（选择在关闭左边），底部为独立的 **[返回上级文件夹]** 按钮避免误按；条目类型直接读取（不逐个探测），权限受限目录也不缺失；选中后自动填入路径；也可直接手动输入路径；
+  - **单/批量自动识别**：路径是单个 skill（含 `SKILL.md` 的目录或 `.md` 文件）→ 导入 1 个（`kind: single`）；路径是包含多个 skill 的大文件夹 → 自动逐个导入直接子级（含 `SKILL.md` 的子目录 + 顶层 `.md` 文件），非 skill 文件忽略（`kind: batch`）；
+  - **重名询问（同系统重名文件逻辑）**：先预检（dry-run），发现重名时弹窗显示"将导入 N 个，M 个与现有条目重名：xxx"，由您选择 **跳过重名并导入其余** / **覆盖重名（替换现有）** / **取消**——不再默默跳过；
+  - 目标选择：**复制到启用目录 `skills\`（立即生效，导入后自动检查修复）**或**复制到池 `skill-pool\`（零挂载，之后按需启用）**；
+  - 自动 kebab 规整（实测 `guizang-ppt-skill-main` → `guizang-ppt-skill`）；结果逐条显示 ✓（覆盖标记）/△（重名跳过）/✗（失败）与警告。
+- **状态总览**：已启用目录 `~/.dsh/skills\`（**系统级**，DSH rank 400 原生扫描）与池目录 `~/.dsh\skill-pool\`（零挂载）双列表。
+- **系统级 / 项目级标识**：每个条目在 `bundle`/`flat` 标签后显示来源级别——**系统级**（`~/.dsh/skills`，对全部项目生效）与**项目级**（`<项目根>\.dsh\skills` rank 100 / `<项目根>\.agents\skills` rank 200，仅该项目生效；只读展示、灰点、不参与规范检查）。
+- **当前项目自动识别（切换会话即生效）**：默认**只显示当前项目的 skill**——面板打开/刷新时，客户端把**当前会话的工作目录**传给 host（订阅客户端 sessions 服务，切换会话立即同步，无需发言），host 向上探测 `.git` 祖先（与 DSH skill-filesystem 判定一致，无 `.git` 用 cwd 自身）。切到哪个文件夹的会话，面板就只显示哪个文件夹的项目级 skill，不显示其他项目的。`<dshHome>` 自身自动排除避免与系统级重复；`config.projectRoots` 可显式补充展示（标「配置」）。
+- **内容简介**：每行显示 frontmatter `description`（无简介时提示"（无简介）"）。
+- **红/绿点（检查状态）**：名字旁圆点——**绿点** = 规范已检查且内容未变；**红点** = 尚未检查或内容已变更。依据 `~/.dsh/skill-manager.checked.json`（按 SKILL.md 内容指纹 sha1 判定）。
+- **状态驱动的规范检查**：检查只针对**未检查（红点）**的 skill——首次启用全量检查，之后每次（含插件每次启动）只检查新增/被修改的条目，**已检查（绿点）的自动跳过**。不合规自动修复并写日志 `~/.dsh/skill-manager.log`：
+  - 目录名/文件名非 kebab-case → 规整重命名（同步 frontmatter name）
+  - frontmatter `name` 缺失/非 kebab/与目录名不一致 → 以目录名为准修正
+  - `description` 缺失 → 补充占位描述（DSH 会排除无 description 的 skill）
+  - 布尔字段（`disable-model-invocation` / `user-invocable`）驼峰拼写 → 改为 kebab；非布尔值 → 修正/删除（`TRUE/FALSE/1/0/yes/no/on/off` 均识别）
+- **启用 / 停用**：池 ↔ 启用目录间移动（目录 bundle 与平铺 `.md` 均支持；冲突/重复安全报错，绝不覆盖）。
+
+### 关于 "bundle" / "flat" 标识
+
+DSH 的 skill 条目有两种形态，面板在名字旁用标签区分：
+
+| 标签 | 形态 | 说明 |
+|---|---|---|
+| **bundle** | 目录：`skills\<name>\SKILL.md` | 一个目录，正文在 `SKILL.md`，可附带脚本/模板/资源等**多文件**（如 docx 的 scripts/、guizang-ppt-skill 的 assets/）。适合功能复杂的 skill。 |
+| **flat** | 单文件：`skills\<name>.md` | 整个 skill 就是**一个 Markdown 文件**。适合纯指令型 skill。 |
+
+两者对 DSH 完全等价（同样被扫描、同样 frontmatter 要求），面板操作（启用/停用/检查）行为一致；标签只提示你"这个 skill 是目录型还是单文件型"，移动管理时两者都按整个条目（目录或文件）整体移动。
+
+## 安装
+
+离线安装（无 npm 网络）：
+
+1. 将本包目录放入 profile 依赖树：`$DSH_HOME/profiles/web/node_modules/dsh-skill-manager/`（依赖 `@deepseek-ai/*` 经 `$DSH_HOME/profiles/node_modules` 的 junction 解析）。
+2. 挂载条目：在 `$DSH_HOME/profiles/web/cordis.patch.yml` 追加：
+
+   ```yaml
+   - insert:
+       - id: skill-manager
+         name: 'dsh-skill-manager'
+   ```
+
+3. 验证配置树：`dsh --profile web --dump-config`（应出现 `skill-manager` 条目）。
+4. 重启 DSH（或等待 patch HMR 热加载）后打开设置 → 「Skill 管理」。
+
+### 安装方式 A：在线安装（npm，推荐给其他用户）
+
+插件已按 npm 发布结构打包（`files`/`exports`/`peerDependencies` 完整）。**发布**（需 npm 账号，一次即可）：
+
+```bash
+npm login
+npm publish                 # 或先本地验证：npm pack 生成 tarball
+```
+
+**用户安装**（任选其一）：
+
+```bash
+# 官方路径（dsh CLI 会用 pnpm 装入 profile 依赖树并挂载 bundle）
+dsh plugin --profile web add dsh-skill-manager
+
+# 或手动（npm 装到 profile 后，在 ~/.dsh/profiles/web/cordis.patch.yml 追加挂载条目，见方式 B）
+```
+
+> 发布前请把 `package.json` 的 `repository.url` 替换为你的 GitHub 仓库地址；源码上传 GitHub 后即可被任何人下载/安装。
+
+### 安装方式 B：离线安装（install.ps1 一键脚本 或 手动）
+
+```powershell
+# 一键（插件包目录内）
+powershell -ExecutionPolicy Bypass -File install.ps1
+powershell -ExecutionPolicy Bypass -File install.ps1 -DshHome <自定义 DSH_HOME> -ProfileName web
+```
+
+脚本自动：拷贝插件到 `<profile>/node_modules/dsh-skill-manager`（排除 `.git`）→ 在 `<profile>/cordis.patch.yml` 追加挂载条目（保留原有内容、重复安装自动去重）→ 打印重启与验证指引。要求：本机已至少启动过一次 DSH（`~/.dsh/profiles/web` 存在）。
+
+手动安装等价步骤：
+
+1. 将本包目录放入 profile 依赖树：`$DSH_HOME/profiles/web/node_modules/dsh-skill-manager/`（依赖 `@deepseek-ai/*` 经 `$DSH_HOME/profiles/node_modules` 的 junction 解析）。
+2. 挂载条目：在 `$DSH_HOME/profiles/web/cordis.patch.yml` 追加：
+
+   ```yaml
+   - insert:
+       - id: skill-manager
+         name: 'dsh-skill-manager'
+   ```
+
+3. 验证配置树：`dsh --profile web --dump-config`（应出现 `skill-manager` 条目）。
+4. 重启 DSH（或等待 patch HMR 热加载）后打开设置 → 「Skill 管理」。
+
+### 配置项目级 skill（可选，通常无需配置）
+
+项目根默认**自动发现**（会话 cwd 的 `.git` 祖先 + DSH workspace 注册表）。仅当某项目从没开过会话、又想展示时，可在 `$DSH_HOME/profiles/web/cordis.patch.yml` 的挂载条目中加 `config` 补充：
+
+```yaml
+- insert:
+    - id: skill-manager
+      name: 'dsh-skill-manager'
+      config:
+        projectRoots:
+          - 'D:\path\to\project1'
+          - 'D:\path\to\project2'
+```
+
+### 健壮性说明（面向其他用户/环境）
+
+- **零第三方运行时依赖**：core 仅用 `node:` 内置模块；host 只依赖 DSH 标准包（`dsh-home-paths`/`dsh-host-webserver`/`schemastery`，经 DSH profile 的 `profiles/node_modules` junction 自动解析——任何标准安装都有）；client 仅 `require("react")`（平台种子词）+ `inject: ["slots"]`。
+- **零硬编码路径**：全部经 `defaultDshHome()`/`$DSH_HOME` 解析（grep 审计通过）；跨平台路径用 `node:path`。
+- **错误不崩溃**：所有操作返回 `{ok:false, error}`；复制/删除失败捕获并报告；日志与检查状态文件写入失败静默降级。
+- **不越界**：enable/disable/import 的目标目录严格限定在 `<dshHome>/skills` 与 `<dshHome>/skill-pool` 内；覆盖（overwrite）只删除目标目录内同名条目。
+- **前端同源**：面板仅 fetch 本机 `/api/skill-manager/*`，无外部请求。
+- 已知无害事项：`lib/client.js` 顶层 `if (typeof window !== 'undefined')` 调试包裹（浏览器无碍，SSR 时需移除）；`lib/client.js.backup` 为历史备份（可从 git `original` tag 追溯，可安全删除）。
+
+## HTTP API（host，loopback 同源）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/skill-manager/state` | 双目录状态快照（含 description 与 checked 红绿点状态） |
+| POST | `/api/skill-manager/check` | 仅检查未检查项并修复，返回 `{checked, fixed, skipped}` |
+| POST | `/api/skill-manager/enable` | body `{name}` |
+| POST | `/api/skill-manager/disable` | body `{name}` |
+| GET | `/api/skill-manager/list-dir` | 目录浏览（选择器用），`?path=` 缺省为用户主目录 |
+| POST | `/api/skill-manager/import` | body `{source, target?, conflict?, dryRun?}`；dryRun 预检返回 `{kind, pending, conflicts, failed}`；执行返回 `{kind, imported, skipped, failed}` |
+
+响应统一 `{ok, data?}` / `{ok:false, error}`。
+
+## 文件
+
+- `lib/index.js` — host 半区（cordis 插件：`apply`/`Config`/`inject`/`name`）
+- `lib/client.js` — 浏览器半区（`__ModuleLoader__` AMD bundle）
+- `lib/core.js` — 纯 Node 核心（检查/修复/池管理，可独立测试）
+
+## 与 skill-manager.ps1 的关系
+
+面板复用同一套语义（pool ↔ skills 移动、kebab 规整、冲突保护）；ps1 适合命令行/Agent 调用，本插件把同样能力带进 Web UI，并新增"启用时自动规范审计与修复"。
+
+## 测试
+
+`test/core-test.mjs` — core.js 单元测试（临时根，22 项：审计/自动修复/幂等/启停/冲突/导入/BOM）：
+
+```bash
+node test/core-test.mjs
+```
+
+## 部署状态（2026-08-14，已验证可用）
+
+- 已装入 `$DSH_HOME/profiles/web/node_modules/dsh-skill-manager/`
+- 已挂载：`$DSH_HOME/profiles/web/cordis.patch.yml` → `insert: skill-manager`
+- 配置树验证：`dsh --profile web --dump-config` 含 `- id: skill-manager / name: dsh-skill-manager`
+- **端到端验证通过**：设置侧边栏「Skill 管理」面板可操作（日志实测 `disable frontend-design` → `enable frontend-design`）；HTTP 接口 import/enable/disable 全链路 + 冲突保护实测通过；`/check` 真实根审计 `checked: 3, fixed: 0`（docx/frontend-design/guizang-ppt-skill 全部合规）；core 单元测试 27/27（含状态驱动跳过/指纹失效重查、BOM、kebab 重命名、description 补齐、布尔字段修正）。
+- **权限提示**：插件需写入 `~/.dsh/`（`skills\`、`skill-pool\`、`skill-manager.log`、`skill-manager.checked.json`）——确保该目录对 DSH 进程可写；日志/状态文件写入失败不会阻塞主流程（静默降级）。
+- **数据文件**：`~/.dsh/skill-manager.log`（JSONL 审计/操作日志）、`~/.dsh/skill-manager.checked.json`（检查状态表：skill 名 → 内容指纹+时间；内容变更即红点失效重查）。
+- **已知修复记录**：
+  - `client.js` 必须导出 `inject = ["slots"]`（运行时服务注入声明，与 package.json 的 `dsh.client.inject` 构建期声明互补）；缺失会导致 `cannot get property "slots" without inject`、loader entry 失败。
+  - `lib/core.js` 的 `parseSkillDoc` 已剥离 UTF-8 BOM（PS 5.1 `Set-Content -Encoding UTF8` 等 Windows 工具写入的 SKILL.md 带 BOM，不剥离会使 frontmatter 解析失败）——该修复在磁盘上，**待下次重启 DSH 后生效**。
+  - `client.js` 顶层有 `if (typeof window !== 'undefined')` 调试包裹，浏览器端无碍；未来做 SSR 时需恢复为直接 `window.__ModuleLoader__.load(...)`。
+- 注意：插件代码修改后需**完整重启 DSH** 才生效（HMR 重载不刷新 Node ESM 模块缓存与浏览器启动图）；审计日志在 `~/.dsh/skill-manager.log`。
