@@ -68,9 +68,20 @@ git clone https://github.com/YTxue/dsh-skill-manager.git
 
 > 说明：DSH 插件无需 `plugin.json`——插件元数据（入口、客户端注入、bundle patch）统一声明在 `package.json` 的 `main`/`exports["./client"]`/`dsh` 字段（与官方生态 `dsh-*` 包一致）。
 
-### 配置项目级 skill（可选，通常无需配置）
+> **常见错误排查**：若启动报 `Cannot find package '@deepseek-ai/...'`（如 `dsh-home-paths`），说明插件放在了依赖查找链之外的位置。本插件 host 端为**零第三方依赖**（仅 node: 内置模块 + cordis 服务注入），标准方式下任何位置（含 `~/.dsh/plugins/`）均可加载；若仍报错，请确认插件目录与 DSH 安装目录在同一个 Node 解析链上（推荐 `profiles/web/node_modules/` 或 `dsh plugin add`）。
 
-项目根默认**自动发现**（会话 cwd 的 `.git` 祖先 + DSH workspace 注册表）。仅当某项目从没开过会话、又想展示时，可在 `$DSH_HOME/profiles/web/cordis.patch.yml` 的挂载条目中加 `config` 补充：
+### 配置项目级 skill（可选，DSH 通用方式，通常无需配置）
+
+项目根默认**自动发现**（当前会话 cwd 的 `.git` 祖先 + workspace 注册表）。仅当某项目从没开过会话、又想展示时，用 **DSH 通用配置方式**——在 `$DSH_HOME/settings.yaml` 顶层加本插件的命名空间键：
+
+```yaml
+skill-manager:
+  projectRoots:
+    - '/path/to/project1'
+    - '/path/to/project2'
+```
+
+> 兼容说明：旧版 `cordis.patch.yml` 挂载条目 `config.projectRoots` 写法仍有效（自动合并兜底），新配置请优先使用 settings.yaml。
 
 ```yaml
 - insert:
