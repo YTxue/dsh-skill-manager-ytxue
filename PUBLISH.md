@@ -1,6 +1,6 @@
 # PUBLISH GUIDE · 发布到 GitHub 并加入 dsh-plugin 主题
 
-本文件指导将 dsh-skill-manager 发布为开源仓库，并让它出现在
+本文件指导将 dsh-skill-manager-ytxue 发布为开源仓库，并让它出现在
 **DSH 插件库**（https://github.com/topics/dsh-plugin）——GitHub 会聚合所有带
 `dsh-plugin` topic 的仓库，DSH 社区（awesome-dsh-plugin 等）据此发现新插件。
 
@@ -12,15 +12,15 @@
 ## 1. 在 GitHub 创建仓库（浏览器操作，一次）
 
 1. 登录 GitHub → New repository
-2. Repository name: `dsh-skill-manager`（与包名一致）
+2. Repository name: `dsh-skill-manager-ytxue`（与包名一致）
 3. Public 公开；**不要**勾选 README/.gitignore/LICENSE（本地已就绪，避免冲突）
-4. 创建后复制仓库地址：`https://github.com/YTxue/dsh-skill-manager.git`
+4. 创建后复制仓库地址：`https://github.com/YTxue/dsh-skill-manager-ytxue.git`
 
 ## 2. 推送本地发布仓库（publish/，已是干净 git 仓库）
 
 ```bash
 cd publish
-git remote add origin https://github.com/YTxue/dsh-skill-manager.git
+git remote add origin https://github.com/YTxue/dsh-skill-manager-ytxue.git
 git branch -M main        # 默认 master，改成 GitHub 习惯的 main
 git push -u origin main
 ```
@@ -36,7 +36,7 @@ git push -u origin main
 3. 保存后仓库即出现在 https://github.com/topics/dsh-plugin
    （以及 https://github.com/topics/dsh-plugin 列表页）
 
-可选附加 topic：`deepseek-harness`、`dsh`、`skill-manager`。
+可选附加 topic：`deepseek-harness`、`dsh`、`skill-manager-ytxue`。
 
 ## 4. 让社区发现（可选）
 
