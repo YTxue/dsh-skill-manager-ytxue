@@ -38,24 +38,13 @@ git push -u origin main
 
 可选附加 topic：`deepseek-harness`、`dsh`、`skill-manager`。
 
-## 4. （可选）发布到 npm，便于 `dsh plugin add` 一键安装
-
-```bash
-npm login                       # 需 npm 账号（registry.npmjs.org）
-npm publish                     # 版本号已在 package.json
-```
-
-用户安装：`dsh plugin --profile web add dsh-skill-manager`
-
-发布前本地验证：`npm pack --dry-run`（应仅含 lib/test/README/LICENSE/install.*）。
-
-## 5. 让社区发现（可选）
+## 4. 让社区发现（可选）
 
 - 给 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) 提 PR 收录；
 - 在 [DSH 官方 Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions) 发帖介绍；
 - 保持 `dsh-plugin` topic 不变，GitHub topic 页会自动聚合。
 
-## 6. 后续更新流程
+## 5. 后续更新流程
 
 ```bash
 cd publish

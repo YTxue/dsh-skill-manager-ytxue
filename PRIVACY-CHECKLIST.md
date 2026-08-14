@@ -21,7 +21,7 @@
 - [ ] 无硬编码用户名 / 本机绝对路径（扫描通过；测试根已改为环境变量 `SM_TEST_HOME` 可覆盖）
 - [ ] 无 API 密钥 / token / 代理地址（扫描通过）
 - [ ] 依赖：运行时零第三方包；仅 peerDependencies（`@deepseek-ai/cordis`、`dsh-home-paths`、`dsh-host-webserver`、`dsh-workspace`、`schemastery`）——均为 DSH 官方包
-- [ ] 上传前对 `lib/`、`test/`、`README.md`、`install.ps1` 做一次全文阅读复核
+- [ ] 上传前对 `lib/`、`test/`、`README.md` 做一次全文阅读复核
 
 ## 4. 行为边界（确认无越权）
 
@@ -34,7 +34,7 @@
 - [ ] `package.json` 的 `repository.url` 替换为真实 GitHub 地址
 - [ ] `LICENSE` 版权行（Copyright (c) 2026 …）按需修改
 - [ ] `README.md` 的示例路径/代理相关文字复核（示例均为占位，无真实地址）
-- [ ] `npm pack --dry-run` 确认发布内容仅含预期文件（lib/test/README/install.ps1/LICENSE）
+- [ ] `git ls-files` 确认仓库仅含预期文件（lib/test/README/LICENSE 等）
 - [ ] 检查 git 历史/远程无敏感提交（本发布副本为全新 git 仓库，无历史包袱）
 
 ## 6. 跨平台适配（发布者计划项）

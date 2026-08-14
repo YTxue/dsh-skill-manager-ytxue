@@ -35,12 +35,27 @@ DSH 的 skill 条目有两种形态，面板在名字旁用标签区分：
 
 两者对 DSH 完全等价（同样被扫描、同样 frontmatter 要求），面板操作（启用/停用/检查）行为一致；标签只提示你"这个 skill 是目录型还是单文件型"，移动管理时两者都按整个条目（目录或文件）整体移动。
 
-## 安装
+## 安装（两种方式：git clone 获取 + dsh 挂载）
 
-离线安装（无 npm 网络）：
+源码托管于 GitHub：`git clone https://github.com/YTxue/dsh-skill-manager.git`。
 
-1. 将本包目录放入 profile 依赖树：`$DSH_HOME/profiles/web/node_modules/dsh-skill-manager/`（依赖 `@deepseek-ai/*` 经 `$DSH_HOME/profiles/node_modules` 的 junction 解析）。
-2. 挂载条目：在 `$DSH_HOME/profiles/web/cordis.patch.yml` 追加：
+### 方式 A：git clone + dsh plugin 命令（推荐）
+
+```bash
+git clone https://github.com/YTxue/dsh-skill-manager.git
+dsh plugin --profile web add /path/to/dsh-skill-manager   # pnpm 装入 profile 依赖树
+```
+
+然后在 `$DSH_HOME/profiles/web/cordis.patch.yml` 追加挂载条目（见方式 B 第 2 步），重启 DSH 生效。
+
+### 方式 B：git clone + 手动挂载（DSH 原生机制，任何环境通用）
+
+```bash
+git clone https://github.com/YTxue/dsh-skill-manager.git
+```
+
+1. 将 `dsh-skill-manager` 目录放入 profile 依赖树：`$DSH_HOME/profiles/web/node_modules/dsh-skill-manager/`（依赖 `@deepseek-ai/*` 经 `$DSH_HOME/profiles/node_modules` 的 junction 解析，任何标准 DSH 安装都有）。
+2. 在 `$DSH_HOME/profiles/web/cordis.patch.yml` 追加：
 
    ```yaml
    - insert:
@@ -49,60 +64,9 @@ DSH 的 skill 条目有两种形态，面板在名字旁用标签区分：
    ```
 
 3. 验证配置树：`dsh --profile web --dump-config`（应出现 `skill-manager` 条目）。
-4. 重启 DSH（或等待 patch HMR 热加载）后打开设置 → 「Skill 管理」。
+4. 重启 DSH 后打开设置 → 「Skill 管理」。
 
-### 安装方式 A：在线安装（npm，推荐给其他用户）
-
-插件已按 npm 发布结构打包（`files`/`exports`/`peerDependencies` 完整）。**发布**（需 npm 账号，一次即可）：
-
-```bash
-npm login
-npm publish                 # 或先本地验证：npm pack 生成 tarball
-```
-
-**用户安装**（任选其一）：
-
-```bash
-# 官方路径（dsh CLI 会用 pnpm 装入 profile 依赖树并挂载 bundle）
-dsh plugin --profile web add dsh-skill-manager
-
-# 或手动（npm 装到 profile 后，在 ~/.dsh/profiles/web/cordis.patch.yml 追加挂载条目，见方式 B）
-```
-
-> 发布前请把 `package.json` 的 `repository.url` 替换为你的 GitHub 仓库地址；源码上传 GitHub 后即可被任何人下载/安装。
-
-### 安装方式 B：离线安装（跨平台 Node 脚本 或 Windows install.ps1 或 手动）
-
-**跨平台（Windows / macOS / Linux，纯 Node 20+，推荐）**——`install.mjs`：
-
-```bash
-node install.mjs                                   # 插件包目录内
-node install.mjs --dsh-home ~/.dsh --profile web   # 自定义 DSH_HOME / profile
-npm run install:node                               # 或经 npm script
-```
-
-**Windows 一键（install.ps1，等价实现）**：
-
-```powershell
-powershell -ExecutionPolicy Bypass -File install.ps1
-powershell -ExecutionPolicy Bypass -File install.ps1 -DshHome <自定义 DSH_HOME> -ProfileName web
-```
-
-两者行为一致：拷贝插件到 `<profile>/node_modules/dsh-skill-manager`（排除 `.git`/`publish`）→ 在 `<profile>/cordis.patch.yml` 追加挂载条目（保留原有内容、重复安装自动去重）→ 打印重启与验证指引。要求：本机已至少启动过一次 DSH（`~/.dsh/profiles/web` 存在）。
-
-手动安装等价步骤：
-
-1. 将本包目录放入 profile 依赖树：`$DSH_HOME/profiles/web/node_modules/dsh-skill-manager/`（依赖 `@deepseek-ai/*` 经 `$DSH_HOME/profiles/node_modules` 的 junction 解析）。
-2. 挂载条目：在 `$DSH_HOME/profiles/web/cordis.patch.yml` 追加：
-
-   ```yaml
-   - insert:
-       - id: skill-manager
-         name: 'dsh-skill-manager'
-   ```
-
-3. 验证配置树：`dsh --profile web --dump-config`（应出现 `skill-manager` 条目）。
-4. 重启 DSH（或等待 patch HMR 热加载）后打开设置 → 「Skill 管理」。
+> 说明：DSH 插件无需 `plugin.json`——插件元数据（入口、客户端注入、bundle patch）统一声明在 `package.json` 的 `main`/`exports["./client"]`/`dsh` 字段（与官方生态 `dsh-*` 包一致）。
 
 ### 配置项目级 skill（可选，通常无需配置）
 
