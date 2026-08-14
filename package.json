@@ -22,6 +22,9 @@
     "url": "git+https://github.com/YTxue/dsh-skill-manager.git"
   },
   "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
     "client": {
       "inject": [
         "@deepseek-ai/dsh-client-runtime",
