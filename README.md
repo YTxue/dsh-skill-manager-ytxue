@@ -12,8 +12,9 @@ DSH Web 插件：在**设置**侧边栏中提供「Skill 管理」面板（列�
   - **重名询问（同系统重名文件逻辑）**：先预检（dry-run），发现重名时弹窗显示"将导入 N 个，M 个与现有条目重名：xxx"，由您选择 **跳过重名并导入其余** / **覆盖重名（替换现有）** / **取消**——不再默默跳过；
   - 目标选择：**复制到启用目录 `skills\`（立即生效，导入后自动检查修复）**或**复制到池 `skill-pool\`（零挂载，之后按需启用）**；
   - 自动 kebab 规整（实测 `guizang-ppt-skill-main` → `guizang-ppt-skill`）；结果逐条显示 ✓（覆盖标记）/△（重名跳过）/✗（失败）与警告。
-- **状态总览**：已启用目录 `~/.dsh/skills\`（**系统级**，DSH rank 400 原生扫描）与池目录 `~/.dsh\skill-pool\`（零挂载）双列表。
-- **系统级 / 项目级标识**：每个条目在 `bundle`/`flat` 标签后显示来源级别——**系统级**（`~/.dsh/skills`，对全部项目生效）与**项目级**（`<项目根>\.dsh\skills` rank 100 / `<项目根>\.agents\skills` rank 200，仅该项目生效；只读展示、灰点、不参与规范检查）。
+- **状态总览**：已启用目录（**用户级**双根，DSH 原生扫描）——`~/.dsh/skills\`（rank 400）与 `~/.agents/skills\`（rank 500，`$DSH_AGENTS_HOME` 或 `~/.agents`）合并展示、同名条目 rank 400 赢；**符号链接目录/文件跟随目标识别**（如 `frameseal-comms -> 外部 skill 目录`，移动时只移动链接本身，目标内容不动）；池目录 `~/.dsh\skill-pool\`（零挂载）。
+- **运行时（插件注册 · 只读）区块**：由插件通过 `ctx.skills` 注册、无本地文件的 skill（如 `dsh-vision-toolkit` 的 `vision-tools`）单独列出（灰点、只读，不可在本面板移动；如需开关请用 `dsh-skill-toggle`）。
+- **用户级 / 项目级标识**：每个条目在 `bundle`/`flat` 标签后显示来源级别——**用户级**（`~/.dsh/skills` 或 `~/.agents/skills`，对全部项目生效）与**项目级**（`<项目根>\.dsh\skills` rank 100 / `<项目根>\.agents\skills` rank 200，仅该项目生效；只读展示、灰点、不参与规范检查）。停用操作对两个用户级根都生效（`~/.agents/skills` 中的 skill 也能一键停用）。
 - **当前项目自动识别（切换会话即生效）**：默认**只显示当前项目的 skill**——面板打开/刷新时，客户端把**当前会话的工作目录**传给 host（订阅客户端 sessions 服务，切换会话立即同步，无需发言），host 向上探测 `.git` 祖先（与 DSH skill-filesystem 判定一致，无 `.git` 用 cwd 自身）。切到哪个文件夹的会话，面板就只显示哪个文件夹的项目级 skill，不显示其他项目的。`<dshHome>` 自身自动排除避免与系统级重复；`config.projectRoots` 可显式补充展示（标「配置」）。
 - **内容简介**：每行显示 frontmatter `description`（无简介时提示"（无简介）"）。
 - **红/绿点（检查状态）**：名字旁圆点——**绿点** = 规范已检查且内容未变；**红点** = 尚未检查或内容已变更。依据 `~/.dsh/skill-manager-ytxue.checked.json`（按 SKILL.md 内容指纹 sha1 判定）。
