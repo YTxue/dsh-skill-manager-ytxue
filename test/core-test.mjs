@@ -1,6 +1,6 @@
 // dsh-skill-manager-ytxue core 单元测试（临时根，跑完即删）
-import { auditSkills, enableSkill, disableSkill, findProjectRoot, importSkill, importPath, listDir, state } from "../lib/core.js";
-import { mkdir, writeFile, readFile, rm, readdir } from "node:fs/promises";
+import { auditSkills, collectRuntimeSkills, disableSkill, enableSkill, findProjectRoot, importSkill, importPath, listDir, state } from "../lib/core.js";
+import { mkdir, writeFile, readFile, rm, readdir, symlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,6 +11,8 @@ const HOME = process.env.SM_TEST_HOME || join(tmpdir(), "dsh-skill-manager-ytxue
 await rm(HOME, { recursive: true, force: true });
 await mkdir(join(HOME, "skills"), { recursive: true });
 await mkdir(join(HOME, "skill-pool"), { recursive: true });
+// 隔离用户级 agents 根（否则会扫到真实的 ~/.agents/skills，污染测试环境）
+process.env.DSH_AGENTS_HOME = join(HOME, "agents");
 const log = async (e, d) => { /* quiet */ };
 
 let pass = 0, fail = 0;
@@ -165,6 +167,65 @@ const st3 = await state(HOME, { projectRoots: [], currentRoot: join(HOME, "proj"
 check("state currentRoot marked", st3.projects.length === 1 && st3.projects[0].current === true && st3.projects[0].items.length === 2, JSON.stringify(st3.projects));
 const st4 = await state(HOME, { projectRoots: [join(HOME, "proj")], currentRoot: join(HOME, "proj") });
 check("currentRoot dedup vs projectRoots", st4.projects.length === 1 && st4.projects[0].current === true, JSON.stringify(st4.projects));
+
+// 8. 用户级双根：~/.agents/skills（rank 500）并入 enabled，与 ~/.dsh/skills（rank 400）同名时 400 赢
+await mkdir(join(HOME, "agents", "skills", "agents-user-skill"), { recursive: true });
+await writeFile(join(HOME, "agents", "skills", "agents-user-skill", "SKILL.md"), "---\nname: agents-user-skill\ndescription: aus\n---\nbody\n");
+const st5 = await state(HOME);
+const aus = st5.enabled.find((x) => x.name === "agents-user-skill");
+check("state sees agents-root user skill", st5.enabled.length === 7 && aus && aus.rank === 500 && aus.scope === "user" && aus.path.startsWith(join(HOME, "agents")), JSON.stringify(aus));
+// 8b. 审计覆盖 agents 根
+const r4 = await auditSkills(HOME, log);
+const ausChecked = r4.checked.find((c) => c.name === "agents-user-skill");
+check("audit checks agents-root skill", !!ausChecked && ausChecked.issues.length === 0, JSON.stringify({ c: r4.checked.map((x) => x.name), f: r4.fixed }));
+// 8c. disable 从 agents 根移入池；enable 移回 ~/.dsh/skills
+const de3 = await disableSkill(HOME, "agents-user-skill", log);
+check("disable from agents root", de3.ok === true && de3.root.startsWith(join(HOME, "agents")) && !(await readdir(join(HOME, "agents", "skills"))).includes("agents-user-skill") && (await readdir(join(HOME, "skill-pool"))).includes("agents-user-skill"), JSON.stringify(de3));
+const en3 = await enableSkill(HOME, "agents-user-skill", log);
+check("enable back to dsh skills root", en3.ok === true && (await readdir(join(HOME, "skills"))).includes("agents-user-skill"), JSON.stringify(en3));
+// 8d. 同名双根：rank 400（~/.dsh/skills）赢，500 被去重隐藏
+await mkdir(join(HOME, "agents", "skills", "desc-less"), { recursive: true });
+await writeFile(join(HOME, "agents", "skills", "desc-less", "SKILL.md"), "---\nname: desc-less\ndescription: shadowed-copy\n---\nbody\n");
+const st6 = await state(HOME);
+const dl2 = st6.enabled.find((x) => x.name === "desc-less");
+check("rank 400 wins over 500 duplicate", dl2.rank === 400 && dl2.path.startsWith(join(HOME, "skills")) && st6.enabled.filter((x) => x.name === "desc-less").length === 1, JSON.stringify(dl2));
+// 8e. 启用冲突覆盖双根：池外同名（agents 根）也拦截
+await mkdir(join(HOME, "skill-pool", "conflict-name"), { recursive: true });
+await writeFile(join(HOME, "skill-pool", "conflict-name", "SKILL.md"), "---\nname: conflict-name\ndescription: cn\n---\nbody\n");
+await mkdir(join(HOME, "agents", "skills", "conflict-name"), { recursive: true });
+await writeFile(join(HOME, "agents", "skills", "conflict-name", "SKILL.md"), "---\nname: conflict-name\ndescription: cn2\n---\nbody\n");
+const en4 = await enableSkill(HOME, "conflict-name", log);
+check("enable conflict vs agents root", en4.ok === false, JSON.stringify(en4));
+
+// 9. 符号链接目录（如 frameseal-comms -> 外部 skill 目录）：跟随目标识别为 bundle，移动只动链接本身
+try {
+  await mkdir(join(HOME, "linksrc", "link-skill"), { recursive: true });
+  await writeFile(join(HOME, "linksrc", "link-skill", "SKILL.md"), "---\nname: link-skill\ndescription: via symlink\n---\nbody\n");
+  await symlink(join(HOME, "linksrc", "link-skill"), join(HOME, "skills", "link-skill"));
+  const st7 = await state(HOME);
+  const lk = st7.enabled.find((x) => x.name === "link-skill");
+  check("symlink dir scanned as bundle", !!lk && lk.kind === "bundle" && lk.path === join(HOME, "skills", "link-skill"), JSON.stringify(lk));
+  const de4 = await disableSkill(HOME, "link-skill", log);
+  check("disable moves symlink only", de4.ok === true && (await readdir(join(HOME, "skill-pool"))).includes("link-skill") && !(await readdir(join(HOME, "skills"))).includes("link-skill") && (await readFile(join(HOME, "linksrc", "link-skill", "SKILL.md"), "utf8")).includes("via symlink"), JSON.stringify(de4));
+  const en5 = await enableSkill(HOME, "link-skill", log);
+  check("enable moves symlink back", en5.ok === true && (await readdir(join(HOME, "skills"))).includes("link-skill"), JSON.stringify(en5));
+} catch (e) {
+  check("symlink tests skipped (platform)", false, String(e));
+}
+
+// 10. 运行时 skill 合并（注册表快照 → 只读 runtime 行）
+const fakeData = {
+  enabled: [{ name: "himalaya" }],
+  pool: [{ name: "grill-me" }],
+  projects: [{ items: [{ name: "proj-skill" }] }],
+};
+const fakeRegistry = [
+  { name: "vision-tools", description: "visual tools", invocation: { modelInvocable: true, userInvocable: true }, provider: "runtime", source: "runtime" },
+  { name: "himalaya", description: "fs dup", invocation: { modelInvocable: true, userInvocable: true }, provider: "filesystem", source: "user-agents" },
+  { name: "off-by-toggle", description: "shadow", invocation: { modelInvocable: false, userInvocable: false }, provider: "skill-toggle", source: "runtime" },
+];
+const rt = collectRuntimeSkills(fakeData, fakeRegistry);
+check("runtime merge: only non-fs invocable", rt.length === 1 && rt[0].name === "vision-tools" && rt[0].kind === "runtime" && rt[0].scope === "runtime" && rt[0].description === "visual tools", JSON.stringify(rt));
 
 console.log("----  PASS=" + pass + " FAIL=" + fail + "  ----");
 process.exit(fail ? 1 : 0);
